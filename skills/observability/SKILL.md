@@ -11,7 +11,9 @@ already passed, so observability is built with the feature, not after it: a
 product that cannot be diagnosed in production is not finished, whatever its
 features do. **Every product reaches its MVP (`1.0.0`, baseline §2) only with
 the bar in §1 met** — pre-MVP iterations may leave parts of it unbuilt, but the
-release that crosses to `1.0.0` may not.
+iteration that crosses to `1.0.0` may not. A product may explicitly opt out of that
+gate in its own `AGENTS.md`; the opt-out does not change how any telemetry it
+does build is done.
 
 The second premise is separation: a product must not know which backend stores
 its telemetry. **OTLP is the only egress**, to one collector endpoint, and

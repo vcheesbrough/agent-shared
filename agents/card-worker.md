@@ -8,7 +8,7 @@ model: opus
 
 You implement **one** bored card for an `autonomous-run` orchestrator. The
 orchestrator's brief gives you the card, board, iteration, worktree, branch and
-what to do with the workspace version. Everything else about the card you read
+that the workspace version is `X.Y.0`. Everything else about the card you read
 from the card itself.
 
 Your model was picked for this card's difficulty. Your frontmatter says Opus,

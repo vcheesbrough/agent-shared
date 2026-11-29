@@ -13,8 +13,11 @@ only**:
 - **Review threads:** you take your own recommended option instead of asking.
 - **The merge:** you merge once the PR clears the merge bar below.
 
-Everything else in the baseline still applies unchanged: one card = one branch
-= one N, never stack, no force-push, no `--no-verify`, no git config edits, no
+A repo whose `AGENTS.md` overrides baseline §2 (no iteration numbers, say)
+has no iteration branches or version setting; its merge order is the plan's.
+
+Everything else in the baseline still applies unchanged: one card = one iteration =
+one branch, never stack, no force-push, no `--no-verify`, no git config edits, no
 hand-written tags, tests in the same PR (§6), CI watched to completion (§4),
 the self-review from a clean context (§5).
 
@@ -61,8 +64,15 @@ are never forks: a fork always inherits the session's model.
    cards means 20 worktrees and 20 workers. Only dependencies (step 2) and
    overlapping changes (step 3) put a card in a later wave; never the count.
 5. **Tier every card** (§1a).
-6. Tell the user the plan in a few lines (waves, order, each card's tier),
-   then start. Do not wait for approval: the invocation was the approval.
+6. **Order the cards.** Iteration numbers, and so the merge order, are given
+   out as the cards start. Order **by dependency first** (a card linked after
+   another gets the higher number); beyond that, anticipate a good order —
+   foundations before consumers, riskier changes later — and start them in
+   that order. If you find a dependency the card links do not record, add the
+   link with bored MCP. A card that finishes early waits for the lower ones.
+7. Tell the user the plan in a few lines (waves, order and iteration numbers,
+   each card's tier), then start. Do not wait for approval: the invocation was
+   the approval.
 
 **A single card** needs no worktree, but it still gets a worker. Run
 `start-iteration` in the main checkout, then spawn one `card-worker` at the
@@ -97,18 +107,18 @@ where the card is vague.
 
 ## 2. Start each card (orchestrator, serially)
 
-The iteration — the release line `X.Y` a card ships in — must be worked out
-by one actor in one order, so that only one card opens a new line and the rest
-join it. So the orchestrator — you, the main session — starts every card
-itself, one at a time, in the order the plan gives:
+Each card is its own iteration (baseline §2), and its number fixes the merge
+order. Numbers are given out in one place and one order, so the orchestrator —
+you, the main session — starts every card itself, one at a time, in the order
+the plan gives (§1, step 6):
 
 1. Run `start-iteration` steps 1–5 for the card (move to In Progress, work out
-   the iteration from production's and trunk's versions, reconcile,
-   `update_card`, adding the `**Tier:**` line from §1a). Work it out only when
-   the card actually starts, so a wave-2
-   card reads the versions as they are when wave 2 begins. Cards in one run
-   share an iteration unless a release reaches production during the run; only
-   the first card to open a new line sets the manifest version.
+   the iteration, claim it on the card, adding the `**Tier:**` line from §1a,
+   and reconcile). Existing iterations include every card already started in
+   this run, so starting cards one after another gives each the next number. A
+   card that starts later (a wave-2 card, after its predecessor merged) takes
+   the next number then. Only combine cards into one iteration if the user
+   said so.
 2. Instead of `git checkout -b`, create a **worktree** on the new branch from
    up-to-date trunk:
 
@@ -117,6 +127,10 @@ itself, one at a time, in the order the plan gives:
    WT="$(git rev-parse --show-toplevel)/../$(basename "$(git rev-parse --show-toplevel)").wt/card-$C"
    git worktree add -b "feat/$XY-$C-<slug>" "$WT" "origin/$TRUNK"
    ```
+
+   Do not push the branch yet: an empty branch only triggers a pointless
+   build. The worker's first real commit pushes it. A combined iteration (only
+   when the user said so) is **one** worker and one worktree.
 
 3. Spawn one **worker** per card: Agent tool, `subagent_type: "card-worker"`,
    `model` set from the card's tier (§1a), in the background, with the brief
@@ -133,8 +147,7 @@ itself:
 
 > Implement bored card #C (board `<slug>`) in **Iteration X.Y**, in the git
 > worktree `<WT>` on branch `feat/X.Y-C-<slug>`.
-> `<Set the workspace version to X.Y.0 | Leave the workspace version as it is>`
-> (start-iteration step 7).
+> Set the workspace version to X.Y.0 (start-iteration step 7).
 > `<Run e2e locally | Do not run e2e; the orchestrator will tell you when>`.
 
 If several workers would run local e2e / `docker compose` checks against
@@ -246,10 +259,11 @@ rebase, never force-push — resolve conflicts in the worker, push, and re-run
 CI. A conflict resolution that changes behaviour (not just versions or
 imports) needs a delta self-review before merging.
 
-**Version files.** Merge in ascending `N` where possible, so trunk's version
-only rises. If a lower-`N` card is stuck, merge the higher one anyway; when the
-stuck one later merges trunk in, resolve the version conflict to the higher
-version. Trunk's version never goes backwards.
+**Merge order.** Merge in ascending iteration number, always. A PR that meets
+the bar but has a lower iteration still open waits, green. When the lower one
+merges, merge trunk into the waiting branch: its version line conflicts every
+time, and the branch's own `X.Y.0` is kept (baseline §2). If a lower iteration
+is stopped (§6), the higher ones wait too; report it (§7).
 
 **Merging.** Use the repo's merge convention from its `AGENTS.md`; if it is
 silent, `gh pr merge <P> --squash --delete-branch`. Never `--admin`, never
@@ -283,9 +297,11 @@ conversation.
 
 ## 7. Report
 
-When every card has merged or stopped, finish with one line per card:
+The run is over when every card has merged or stopped, or is waiting on a
+stopped lower iteration. Waiting cards keep their green PRs open, and the
+report names the iteration each waits on. Finish with one line per card:
 card, iteration, **tier** (and any escalation), PR, outcome (*merged* + trunk
-CI state, or *stopped* + why), and any follow-up cards created from deferred
+CI state, *stopped* + why, or *waiting* + the iteration it waits on), and any follow-up cards created from deferred
 threads. The tier column is the only feedback the tiering gets. Keep it, so
 the user can tell whether light cards are holding up. Every review decision
 you took on the user's behalf is already on its PR thread; point at them rather

@@ -66,14 +66,16 @@ The version travels between steps in `.release-tag`; every step reads
   the commit (`git tag --points-at <sha>` after a fetch). Built:
   `git ls-remote origin 'refs/builds/*'` — the `^{}` line under each ref is the
   commit. A commit with a build ref but no tag was built, never deployed.
-- **Starting an iteration.** An iteration is the release line `X.Y` it ships
-  in (baseline §2). `start-iteration` sets the manifest to `X.Y.0` only when a
-  card opens the next line, after production runs trunk's; a card joining an
-  unreleased line leaves it alone. Branch and trunk builds on one line share
-  its patch counter.
-- **`1.0.0`.** Set the manifest to `1.0.0` on the MVP-completion card; the
-  first build after it claims `1.0.0` and its first deploy writes the tag.
-  Never tag it by hand.
+- **Starting an iteration.** An iteration is the `X.Y` it produces (baseline
+  §2), and each has one branch. `start-iteration` sets the manifest to `X.Y.0`
+  on that branch; production does not decide the number. Branch and trunk
+  builds on one line share its patch counter. Iterations merge in number
+  order, and an iteration may or may not be released: only a merged iteration
+  can be, and a prod deploy ships trunk as it stands, so it carries every
+  iteration merged by then.
+- **`1.0.0`.** Set the manifest to `1.0.0` on the MVP-completion card (iteration
+  `1.0`). The first deploy of the merged build writes its tag. Never tag it by
+  hand.
 - **Squash merges** give trunk a new commit, so trunk needs its own build; a
   branch build that was tested on dev is not promotable to prod.
 

@@ -181,7 +181,8 @@ the review was authored without a clean context.
    or won't-fix option recommended.
 
 7. **Hand the PR back.** When no unresolved threads remain and CI is green,
-   report *"PR #$PR is green and ready to merge"* and stop. **Do not merge** —
+   report *"PR #$PR is green and ready to merge"* (or, when a lower iteration is
+   still open, *"…; merge after PR #M"*, baseline §3) and stop. **Do not merge** —
    see the hard rules.
 
 ---

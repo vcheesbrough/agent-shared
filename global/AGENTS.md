@@ -13,8 +13,8 @@
 >
 > These rules are distilled from the working-rules layer shared by the
 > `bored`, `sovereign-config`, and `v-note` repos (and, where applicable, the
-> `mini-config` homelab repo). Repo-specific mechanics — iteration/semver
-> numbering, board slugs, launcher scripts, deploy/smoke-test commands — stay
+> `mini-config` homelab repo). Repo-specific mechanics — iteration
+> overrides, board slugs, launcher scripts, deploy/smoke-test commands — stay
 > in the individual repos, not here.
 
 ---
@@ -60,56 +60,58 @@ heading or version.
 > `agent-shared/skills/`). Invoke that skill to start a card; the rules below
 > are its canonical description.
 
-- **An iteration is a release line, named by the `MAJOR.MINOR` it produces.**
-  *Iteration 3.1* is everything that ships as `3.1.x`. It may hold one card or
-  bundle several small ones. Each card keeps its own branch and PR, and none
-  is stacked on another.
-- **Versions follow in sequence from the last release.** The next line after
-  `3.0` is `3.1`, then `3.2`; a number is never skipped. A version is never
-  derived from a card number, a count of cards, or any other counter.
-- **A line is released once it reaches production.** Read the version
-  production runs from the product itself (its version endpoint), every time.
-  A git tag or a GitHub Release proves only that some deploy happened, often to
-  dev, so it is never evidence of a release. A repo with no production
-  environment says in its `AGENTS.md` what counts as released. Before anything
-  is released, the last released line is `0.0`.
-- **Assign the iteration when a card starts**, from production (P) and trunk's
-  manifest (T):
-  1. **T's line is newer than P's** (unreleased): the card joins *Iteration
-     T*. The version does not change.
-  2. **T's line is the one P runs** (released): the card opens the next
-     iteration, `P.MAJOR.(P.MINOR + 1)`, and sets the manifest to that line's
-     `.0` on its branch. Cards that start before it merges join the same
-     iteration.
-  3. **A new major** (`X.0`) is the user's decision — the MVP, or a breaking
-     change — never arithmetic. A new major starts at `X.0.0`.
+- **An iteration number is the `MAJOR.MINOR` it produces.** *Iteration 3.1*
+  ships as `3.1.x`. **Each card is its own iteration**, and which number it
+  gets is not known until the card starts. Cards are combined only when the
+  user explicitly says so; they then share one iteration, one branch and one
+  PR. Every iteration has exactly one feature branch, and none is stacked on
+  another.
+- **The next number is the highest existing minor + 1**, on the same major.
+  *Existing* means the highest of: trunk's manifest, any remote `feat/X.Y-*`
+  branch, and any card not yet in Done that carries an `Iteration X.Y`
+  heading — merged or not, released or not. A new major (`X.0`) happens only
+  when the user says so (the MVP, or a breaking change); the minor resets to
+  `0`. A product's first iteration is `0.1`, and the MVP is `1.0`. A number is
+  never derived from a card number or a count of cards.
+- **The number is claimed on the card**, the moment it is decided: the first
+  heading becomes `# Iteration X.Y — <description>`. The branch is created
+  locally and first pushed with its first real commit. **Never push an empty
+  branch**: it only triggers a pointless build.
+- **Iterations merge in number order.** If a lower iteration is still open,
+  your PR waits, green. When the lower one merges, merge trunk into your
+  branch (never rebase); the version line will conflict, so keep your own
+  `X.Y.0`, regenerate the lockfile, and re-run CI.
+- **Releasing to production is separate and optional.** It never changes the
+  numbers. Only a merged iteration can be released, and a release ships trunk
+  as it stands. Read what production runs from the product itself (its
+  version endpoint); a git tag proves only that some deploy happened.
+- **A cancelled number is never reused.** The user directs a cancellation: the
+  branch is deleted, its PR closed, and a commit to trunk (in its place in the
+  merge order) sets the manifest to that `X.Y.0` with a message saying the
+  iteration was cancelled and why. The card keeps its heading and moves to
+  Done. A cancellation commit never counts as reaching a milestone.
 - **On In Progress**, `update_card` so:
   1. the first `#` heading becomes `# Iteration X.Y — <description>` (one
      prefix, keep the descriptive title after the em dash);
   2. the body records **Branch:** `feat/X.Y-<card>-<short-slug>` (from trunk);
   3. the body records the **Version** `X.Y` once a version file exists.
-- **Branch** `feat/X.Y-<card>-<short-slug>` from trunk; the card number keeps
-  branches unique within an iteration. **PR title**
-  `Iteration X.Y — <description> (#<card>)`. Never branch from another feature
-  branch.
+- **Branch** `feat/X.Y-<card>-<short-slug>` from trunk. **PR title**
+  `Iteration X.Y — <description> (#<card>)` (a combined iteration lists every
+  card). Never branch from another feature branch.
 - **Versioning — major signals the MVP milestone:**
   - **Pre-MVP** (`0.x.x`, before the MVP lands on trunk): iterations `0.1`,
-    `0.2`, … A `0.x.x` version means the product has not yet reached its MVP.
-  - **MVP release:** when the MVP-completion card merges to trunk, the
-    workspace is `1.0.0`; the first deploy of that build writes the `1.0.0`
-    tag (never tag it by hand). Crossing to `1.0.0` **is** the MVP
-    milestone. **Observability is part of that bar** — a product does not reach
-    `1.0.0` until it meets §1 of the `observability` skill (§10). Pre-MVP
+    `0.2`, … A product may run in production on a `0.x` version.
+  - **MVP:** the MVP-completion card is iteration `1.0`, and the manifest says
+    `1.0.0` on it. When it merges, the first deploy of that build writes its
+    tag (never tag by hand). A production release of it is likely but not
+    required. **Observability is part of that bar** — a product does not reach
+    the MVP until it meets §1 of the `observability` skill (§10), unless the
+    product's own `AGENTS.md` explicitly opts out of that gate. Pre-MVP
     iterations may leave parts of it unbuilt; the MVP-completion card may not.
-  - **Post-MVP** (`1.x.x` and later): iterations continue in sequence from the
-    last release, `1.1`, `1.2`, … Any `1.x.x` release represents a post-MVP
-    release.
+  - **Post-MVP:** every iteration after `1.0`, `1.1`, `1.2`, …
   - **Patch `P`** is not set by hand. The manifest carries `MAJOR.MINOR.0`; in
     repos on the release plugin each build claims the next patch on its line,
     and the first deploy writes the git tag (`release-flow` skill, §10).
-- **A version out of sequence is removed everywhere it reached** — registry
-  images, `refs/builds/*`, git tags and their releases — and trunk's manifest
-  is put back in sequence. It is never left behind.
 - **Todo / backlog cards carry a plain descriptive heading only** — no
   `Iteration X.Y`, no branch, no version in the body until the card starts.
 
@@ -133,7 +135,10 @@ heading or version.
 - **Merging is always the user's decision.** Never merge, squash-merge, rebase-
   merge or enable auto-merge, and never close a PR as a substitute for merging
   it. "Iteration done" means *"PR #N is green and ready to merge"* — the user
-  merges, and only then does the card move to Done (§1).
+  merges, and only then does the card move to Done (§1). Iterations merge in
+  number order (§2): when a lower iteration is still open, say *"PR #N is
+  green; merge after PR #M"* instead. The only closing of a PR that is not a
+  merge is a cancellation the user directs (§2).
 - **Exception — an explicit autonomous run.** When the user explicitly asks for
   autonomous / unattended work, the **`autonomous-run`** skill (in
   `agent-shared/skills/`) lifts the two user gates for the cards named in that
@@ -240,7 +245,8 @@ bots' — treated equally):
    resolution audit trail stays on the PR, not in back-channel chat.
 
 **Then hand the PR back.** When every thread is resolved and CI is green, report
-*"PR #N is green and ready to merge"* and stop. **You never merge** (§3) — the
+*"PR #N is green and ready to merge"* (or *"…; merge after PR #M"*, §3) and
+stop. **You never merge** (§3) — the
 merge, and the card's move to Done that follows it, are the user's.
 (The one exception is an explicit autonomous run — §3, `autonomous-run` skill.)
 
