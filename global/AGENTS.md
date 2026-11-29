@@ -9,7 +9,8 @@
 > **Precedence:** a repository's own `AGENTS.md` is the source of truth for that
 > repo and **overrides or extends** this baseline. Where a repo is silent, this
 > baseline applies. In a repo, a `CLAUDE.md` should be a one-line pointer to
-> that repo's `AGENTS.md`, not a parallel copy of rules.
+> that repo's `AGENTS.md`, not a parallel copy of rules. Repo overrides are the
+> exception, not the habit: see §11 for where a new or changed rule goes.
 >
 > These rules are distilled from the working-rules layer shared by the
 > `bored`, `sovereign-config`, and `v-note` repos (and, where applicable, the
@@ -332,3 +333,26 @@ repo's own `AGENTS.md` may override.
   compatible with the previous release. Load before adding or changing a
   migration or external setup a release depends on, or writing the compose
   file a product deploys with.
+
+## 11. Where a rule lives
+
+When a rule in a repo that uses agent-shared needs clarifying, correcting or
+adding, **the rule almost always belongs in agent-shared, not in that repo.**
+The aim is as little per-repo behaviour as possible: a repo says nothing about
+a topic the baseline or a skill covers, and states only a genuine deviation.
+
+- **The human decides where it goes, every time.** Never add a repo override,
+  or a clarification inside a repo, on your own initiative. When you hit a
+  rule that is unclear, wrong or missing, say so, recommend agent-shared
+  unless the case really is unique to the repo, and ask with
+  `AskUserQuestion` (agent-shared / this repo / chat).
+- **Default to agent-shared.** If the change would help a second repo, or it
+  restates something agent-shared already says, it goes there. Change it in
+  agent-shared and delete the repo's copy.
+- **A repo override is allowed only for a real deviation** the human has
+  chosen: no iterations at all, a release cut by every merge, an opted-out
+  observability gate. It names the baseline section it overrides and says
+  nothing more.
+- **Facts about the repo are not rules.** Its trunk, board slug, deploy
+  targets and CI reproduce commands stay in the repo's `AGENTS.md`.
+

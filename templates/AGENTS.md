@@ -9,8 +9,9 @@ baseline**, imported on this machine via `~/.codex/AGENTS.md` and
 this up). **Read that baseline first;** this file only records what is specific
 to <REPO> or overrides the baseline.
 
-If you change a <REPO> rule, change it here — there is no parallel copy.
-Cross-repo rules change in `agent-shared`, not here.
+Cross-repo rules, and any clarification of one, change in `agent-shared`, not
+here; the human decides where a rule lives (baseline §11). Keep this file to
+facts about <REPO> and genuine deviations only.
 
 ---
 
